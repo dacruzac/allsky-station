@@ -1,0 +1,2 @@
+# Instalar solo si se activa el anemometro de contacto reed en GPIO.
+gpiozero>=2,<3

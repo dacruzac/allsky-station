@@ -1,0 +1,19 @@
+[Unit]
+Description=Estacion All-Sky - servicio de adquisición
+After=network.target
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_USER@
+EnvironmentFile=-@PROJECT_ROOT@/configuracion/estacion-allsky.env
+WorkingDirectory=@PROJECT_ROOT@
+ExecStart=@PYTHON@ @PROJECT_ROOT@/estacion_allsky.py
+Restart=always
+RestartSec=15
+Nice=-5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

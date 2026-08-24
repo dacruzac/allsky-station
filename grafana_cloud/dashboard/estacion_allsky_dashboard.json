@@ -1,0 +1,284 @@
+{
+  "__inputs": [],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "11.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": { "list": [] },
+  "description": "Monitorización auxiliar de una estación All-Sky. Solo contiene columnas disponibles en los CSV.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "Tiempo desde la ultima fila CSV recibida por Grafana Cloud.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 180 },
+              { "color": "red", "value": 600 }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "expr": "time() - max(allsky_observation_observation_timestamp_seconds{station=\"$station\"})",
+          "instant": true,
+          "legendFormat": "Edad de la ultima observacion",
+          "refId": "A"
+        }
+      ],
+      "title": "Antigüedad de la última observación",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "1": { "text": "Fila recibida" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "expr": "last_over_time(allsky_observation_observation_recorded{station=\"$station\"}[15m])",
+          "instant": true,
+          "legendFormat": "Adquisicion",
+          "refId": "A"
+        }
+      ],
+      "title": "Estado de la adquisición",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "celsius" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 3,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_temperature_external_celsius{station=\"$station\"}", "legendFormat": "Exterior", "refId": "A" },
+        { "expr": "allsky_observation_temperature_internal_celsius{station=\"$station\"}", "legendFormat": "Caja", "refId": "B" },
+        { "expr": "allsky_observation_cpu_temperature_celsius{station=\"$station\"}", "legendFormat": "CPU", "refId": "C" }
+      ],
+      "title": "Temperaturas",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 4,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_humidity_external_percent{station=\"$station\"}", "legendFormat": "Humedad exterior", "refId": "A" },
+        { "expr": "allsky_observation_humidity_internal_percent{station=\"$station\"}", "legendFormat": "Humedad interior", "refId": "B" }
+      ],
+      "title": "Humedad",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "hPa" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "id": 5,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_pressure_external_hpa{station=\"$station\"}", "legendFormat": "Estacion", "refId": "A" },
+        { "expr": "allsky_observation_pressure_sea_level_hpa{station=\"$station\"}", "legendFormat": "Nivel del mar", "refId": "B" }
+      ],
+      "title": "Presión atmosférica",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "lux" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "id": 6,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_illuminance_lux{station=\"$station\"}", "legendFormat": "Iluminancia", "refId": "A" }
+      ],
+      "title": "Brillo medido por el sensor",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "Medianas horarias global y cenital (altura mayor de 60 grados) del brillo instrumental relativo. Cada serie solo aparece cuando su indice cumple los criterios cientificos de validez.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "never",
+            "spanNulls": 5400000,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "id": 7,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_brightness_hourly_global_lunar_excluded_instrumental{station=\"$station\"}", "legendFormat": "Global (Luna excluida)", "refId": "A" },
+        { "expr": "allsky_brightness_hourly_zenith_lunar_excluded_instrumental{station=\"$station\"}", "legendFormat": "Cenit >60° (Luna excluida)", "refId": "B" }
+      ],
+      "title": "Brillo instrumental relativo",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "id": 8,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_cloud_coverage_sky_area_percent{station=\"$station\"}", "legendFormat": "Area de cielo", "refId": "A" },
+        { "expr": "allsky_observation_cloud_coverage_pixels_percent{station=\"$station\"}", "legendFormat": "Pixeles", "refId": "B" }
+      ],
+      "title": "Cobertura nubosa",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "La velocidad es la media entre registros consecutivos (normalmente 2 min). La racha es el máximo de la media móvil de 3 s dentro del intervalo.",
+      "fieldConfig": { "defaults": { "unit": "velocityknot", "decimals": 0 }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "id": 9,
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "expr": "allsky_observation_wind_speed_knots{station=\"$station\"}", "legendFormat": "Velocidad media", "refId": "A" },
+        { "expr": "allsky_observation_wind_gust_knots{station=\"$station\"}", "legendFormat": "Racha máxima (3 s)", "refId": "B" }
+      ],
+      "title": "Viento y rachas",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": ["all-sky", "estacion", "monitorizacion"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Fuente de métricas",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      },
+      {
+        "current": {},
+        "datasource": { "type": "prometheus", "uid": "${datasource}" },
+        "definition": "label_values(allsky_observation_observation_recorded, station)",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Estación",
+        "multi": false,
+        "name": "station",
+        "options": [],
+        "query": { "query": "label_values(allsky_observation_observation_recorded, station)", "refId": "StandardVariableQuery" },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Observatorio All-Sky",
+  "uid": "estacion-allsky-publica",
+  "version": 3,
+  "weekStart": ""
+}

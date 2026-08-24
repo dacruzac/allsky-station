@@ -1,0 +1,12 @@
+elemento,obligatorio,cantidad,observaciones
+Raspberry Pi,si,1,Raspberry Pi OS de 64 bits recomendado
+Cámara compatible con rpicam-apps,si,1,Verificar sensor resolución y modos disponibles
+Objetivo fisheye,si,1,Debe cubrir el campo requerido
+Tarjeta microSD o SSD,si,1,Dimensionar según retención y vídeo
+Fuente de alimentación estable,si,1,Adecuada a Raspberry y periféricos
+Caja exterior y ventana óptica,si,1,Estanca y resistente a radiación UV
+BME280 exterior,no,1,I2C dirección 0x76
+BME280 interior,no,1,I2C dirección 0x77
+TSL2591,no,1,I2C; iluminancia independiente
+Anemómetro WH-SP-WS01,no,1,Contacto seco a GPIO
+Conexión de red,no,1,No es necesaria para adquirir localmente

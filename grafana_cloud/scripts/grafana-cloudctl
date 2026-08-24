@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Control sencillo de la integracion Grafana Cloud. Ejecutar en la Raspberry.
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+MODULE_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+PROJECT_ROOT="$(CDPATH= cd -- "$MODULE_DIR/.." && pwd)"
+CONFIG_FILE="$MODULE_DIR/config/grafana_cloud.env"
+EXAMPLE_FILE="$MODULE_DIR/config/config.example.env"
+EXPORTER="$MODULE_DIR/src/grafana_csv_exporter.py"
+UNIT_SOURCE="$MODULE_DIR/systemd/grafana-cloud-observatory.service"
+UNIT_NAME="grafana-cloud-observatory.service"
+PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3}"
+RENDERER="$PROJECT_ROOT/system/render_system_files.py"
+
+usage() {
+    printf '%s\n' "Uso: $0 {install|configure|check-config|test-connection|dry-run|start|stop|status|enable-autostart|disable-autostart|uninstall}"
+}
+
+require_linux_systemd() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        printf '%s\n' "ERROR: este comando requiere una Raspberry Pi con systemd." >&2
+        exit 2
+    fi
+}
+
+prepare_local_files() {
+    install -d -m 750 "$MODULE_DIR/config"
+    install -d -m 700 "$MODULE_DIR/state" "$MODULE_DIR/logs"
+    if [ ! -f "$CONFIG_FILE" ]; then
+        umask 077
+        cp "$EXAMPLE_FILE" "$CONFIG_FILE"
+        chmod 600 "$CONFIG_FILE"
+        printf '%s\n' "Configuracion local creada: $CONFIG_FILE"
+    else
+        chmod 600 "$CONFIG_FILE"
+    fi
+}
+
+configure() {
+    prepare_local_files
+    printf '%s\n' "Se pediran los tres datos de Grafana Cloud. El token no se mostrara ni se guardara en el historial."
+    read -r -p "URL HTTPS completa de Influx (/api/v1/push/influx/write): " metrics_url
+    read -r -p "Metrics instance ID (usuario): " metrics_user_id
+    read -r -p "Identificador de estacion [allsky_station]: " station_id
+    station_id="${station_id:-allsky_station}"
+    read -r -p "Raiz de observaciones [$PROJECT_ROOT/../observaciones]: " observations_root
+    observations_root="${observations_root:-$PROJECT_ROOT/../observaciones}"
+    read -r -p "Zona horaria IANA [UTC]: " observatory_timezone
+    observatory_timezone="${observatory_timezone:-UTC}"
+    read -r -s -p "Cloud Access Policy token: " access_token
+    printf '\n'
+    if [ -z "$metrics_url" ] || [ -z "$metrics_user_id" ] || [ -z "$access_token" ]; then
+        printf '%s\n' "ERROR: URL, usuario y token son obligatorios." >&2
+        exit 2
+    fi
+    case "$metrics_url$metrics_user_id$station_id$access_token" in
+        *$'\n'*|*$'\r'*)
+            printf '%s\n' "ERROR: los valores no pueden contener saltos de linea." >&2
+            exit 2
+            ;;
+    esac
+    umask 077
+    temporary="$(mktemp "$CONFIG_FILE.XXXXXX")"
+    trap 'rm -f "$temporary"' EXIT
+    printf '%s\n' \
+        "GRAFANA_ENABLED=true" \
+        "OBSERVATORY_PROJECT_ROOT=$PROJECT_ROOT" \
+        "OBSERVATORY_OBSERVATIONS_ROOT=$observations_root" \
+        "OBSERVATORY_TIMEZONE=$observatory_timezone" \
+        "STATION_ID=$station_id" \
+        "GRAFANA_METRICS_URL=$metrics_url" \
+        "GRAFANA_METRICS_USER_ID=$metrics_user_id" \
+        "GRAFANA_CLOUD_ACCESS_POLICY_TOKEN=$access_token" \
+        "SEND_INTERVAL_SECONDS=60" \
+        "HTTP_TIMEOUT_SECONDS=10" \
+        "BATCH_MAX_ROWS=60" \
+        "INITIAL_BACKFILL_MINUTES=60" \
+        "LOG_MAX_BYTES=1048576" \
+        "LOG_BACKUP_COUNT=5" > "$temporary"
+    chmod 600 "$temporary"
+    mv -f "$temporary" "$CONFIG_FILE"
+    trap - EXIT
+    "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --check-config
+    printf '%s\n' "Configuracion guardada con permisos 600. El token no se ha mostrado."
+}
+
+case "${1:-}" in
+    install)
+        prepare_local_files
+        require_linux_systemd
+        "$PYTHON_BIN" "$RENDERER" --project-root "$PROJECT_ROOT" \
+            --service-user "${SERVICE_USER:-$USER}" --python "$PYTHON_BIN"
+        sudo install -m 644 "$PROJECT_ROOT/runtime/generated/$UNIT_NAME" "/etc/systemd/system/$UNIT_NAME"
+        sudo systemctl daemon-reload
+        printf '%s\n' "Servicio preparado, pero no activado. Siguiente paso: configure y test-connection."
+        ;;
+    configure)
+        configure
+        ;;
+    check-config)
+        "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --check-config
+        ;;
+    test-connection)
+        "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --test-connection
+        ;;
+    dry-run)
+        "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --once --dry-run
+        ;;
+    start)
+        require_linux_systemd
+        sudo systemctl start "$UNIT_NAME"
+        sudo systemctl status "$UNIT_NAME" --no-pager
+        ;;
+    stop)
+        require_linux_systemd
+        sudo systemctl stop "$UNIT_NAME"
+        printf '%s\n' "Servicio Grafana Cloud detenido. La adquisicion no se ha tocado."
+        ;;
+    status)
+        "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --status
+        if command -v systemctl >/dev/null 2>&1; then
+            sudo systemctl status "$UNIT_NAME" --no-pager || true
+        fi
+        ;;
+    enable-autostart)
+        "$PYTHON_BIN" "$EXPORTER" --config "$CONFIG_FILE" --check-config
+        require_linux_systemd
+        sudo systemctl enable --now "$UNIT_NAME"
+        ;;
+    disable-autostart)
+        require_linux_systemd
+        sudo systemctl disable --now "$UNIT_NAME"
+        printf '%s\n' "Inicio automatico y servicio Grafana Cloud desactivados."
+        ;;
+    uninstall)
+        require_linux_systemd
+        sudo systemctl disable --now "$UNIT_NAME" 2>/dev/null || true
+        sudo rm -f "/etc/systemd/system/$UNIT_NAME"
+        sudo systemctl daemon-reload
+        printf '%s\n' "Servicio eliminado. Se conservan configuracion, estado y logs en $MODULE_DIR."
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac

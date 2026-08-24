@@ -1,0 +1,26 @@
+[Unit]
+Description=Estacion All-Sky - exportacion opcional a Grafana Cloud
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=@PROJECT_ROOT@/grafana_cloud/src/grafana_csv_exporter.py
+ConditionPathExists=@PROJECT_ROOT@/grafana_cloud/config/grafana_cloud.env
+StartLimitIntervalSec=900
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_USER@
+WorkingDirectory=@PROJECT_ROOT@/grafana_cloud
+ExecStart=@PYTHON@ @PROJECT_ROOT@/grafana_cloud/src/grafana_csv_exporter.py --config @PROJECT_ROOT@/grafana_cloud/config/grafana_cloud.env --daemon
+Restart=on-failure
+RestartSec=60
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=false
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

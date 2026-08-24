@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Control del publicador de imagenes R2. No depende de la web del observatorio.
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+MODULE_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+PROJECT_ROOT="$(CDPATH= cd -- "$MODULE_DIR/.." && pwd)"
+CONFIG_FILE="$MODULE_DIR/config/images.env"
+EXAMPLE_FILE="$MODULE_DIR/config/images.example.env"
+RCLONE_FILE="$MODULE_DIR/config/rclone_images.conf"
+PUBLISHER="$MODULE_DIR/src/grafana_image_publisher.py"
+UNIT_SOURCE="$MODULE_DIR/systemd/grafana-cloud-images.service"
+UNIT_NAME="grafana-cloud-images.service"
+PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3}"
+RENDERER="$PROJECT_ROOT/system/render_system_files.py"
+
+usage() { printf '%s\n' "Uso: $0 {install|configure|check-config|dry-run|start|stop|status|enable-autostart|disable-autostart|uninstall}"; }
+need_systemd() { command -v systemctl >/dev/null 2>&1 || { echo 'ERROR: requiere systemd.' >&2; exit 2; }; }
+prepare() {
+  install -d -m 750 "$MODULE_DIR/config"; install -d -m 700 "$MODULE_DIR/state/images" "$MODULE_DIR/logs"
+  if [ ! -f "$CONFIG_FILE" ]; then umask 077; cp "$EXAMPLE_FILE" "$CONFIG_FILE"; chmod 600 "$CONFIG_FILE"; echo "Configuracion creada: $CONFIG_FILE"; fi
+}
+configure() {
+  prepare
+  echo 'Se pediran credenciales R2 exclusivas para el bucket de imagenes. No se mostraran.'
+  read -r -p 'Nombre del bucket R2: ' bucket
+  read -r -p 'Endpoint S3 R2 (https://ACCOUNT_ID.r2.cloudflarestorage.com): ' endpoint
+  read -r -p 'URL publica del bucket (sin / final): ' public_url
+  read -r -p "Raiz de observaciones [$PROJECT_ROOT/../observaciones]: " observations_root
+  observations_root="${observations_root:-$PROJECT_ROOT/../observaciones}"
+  read -r -p 'Zona horaria IANA [UTC]: ' observatory_timezone
+  observatory_timezone="${observatory_timezone:-UTC}"
+  read -r -s -p 'R2 Access Key ID: ' key_id; printf '\n'
+  read -r -s -p 'R2 Secret Access Key: ' secret; printf '\n'
+  if [ -z "$bucket" ] || [ -z "$endpoint" ] || [ -z "$public_url" ] || [ -z "$key_id" ] || [ -z "$secret" ]; then echo 'ERROR: todos los valores son obligatorios.' >&2; exit 2; fi
+  case "$bucket$endpoint$public_url$key_id$secret" in *$'\n'*|*$'\r'*) echo 'ERROR: valores no validos.' >&2; exit 2;; esac
+  umask 077
+  tmp="$(mktemp "$CONFIG_FILE.XXXXXX")"; trap 'rm -f "$tmp"' EXIT
+  cat > "$tmp" <<EOF
+GRAFANA_IMAGES_ENABLED=true
+OBSERVATORY_PROJECT_ROOT=$PROJECT_ROOT
+OBSERVATORY_OBSERVATIONS_ROOT=$observations_root
+OBSERVATORY_TIMEZONE=$observatory_timezone
+R2_BUCKET=$bucket
+R2_ENDPOINT=$endpoint
+R2_ACCESS_KEY_ID=$key_id
+R2_SECRET_ACCESS_KEY=$secret
+R2_PUBLIC_BASE_URL=${public_url%/}
+PUBLISH_INTERVAL_SECONDS=120
+HISTORY_HOURS=24
+HISTORY_INTERVAL_MINUTES=30
+IMAGE_MAX_WIDTH=1200
+JPEG_QUALITY=82
+LOG_MAX_BYTES=1048576
+LOG_BACKUP_COUNT=5
+EOF
+  chmod 600 "$tmp"; mv -f "$tmp" "$CONFIG_FILE"; trap - EXIT
+  tmp="$(mktemp "$RCLONE_FILE.XXXXXX")"; trap 'rm -f "$tmp"' EXIT
+  cat > "$tmp" <<EOF
+[grafana_images_r2]
+type = s3
+provider = Cloudflare
+access_key_id = $key_id
+secret_access_key = $secret
+endpoint = $endpoint
+region = auto
+acl = private
+no_check_bucket = true
+EOF
+  chmod 600 "$tmp"; mv -f "$tmp" "$RCLONE_FILE"; trap - EXIT
+  "$PYTHON_BIN" "$PUBLISHER" --config "$CONFIG_FILE" --check-config
+  echo 'Configuracion de imagenes guardada con permisos 600.'
+}
+case "${1:-}" in
+ install) prepare; need_systemd; "$PYTHON_BIN" "$RENDERER" --project-root "$PROJECT_ROOT" --service-user "${SERVICE_USER:-$USER}" --python "$PYTHON_BIN"; sudo install -m 644 "$PROJECT_ROOT/runtime/generated/$UNIT_NAME" "/etc/systemd/system/$UNIT_NAME"; sudo systemctl daemon-reload; echo 'Servicio de imagenes preparado, sin activar.';;
+ configure) configure;;
+ check-config) "$PYTHON_BIN" "$PUBLISHER" --config "$CONFIG_FILE" --check-config;;
+ dry-run) "$PYTHON_BIN" "$PUBLISHER" --config "$CONFIG_FILE" --once --dry-run;;
+ start) need_systemd; sudo systemctl start "$UNIT_NAME"; sudo systemctl status "$UNIT_NAME" --no-pager;;
+ stop) need_systemd; sudo systemctl stop "$UNIT_NAME"; echo 'Publicador de imagenes detenido.';;
+ status) "$PYTHON_BIN" "$PUBLISHER" --config "$CONFIG_FILE" --status; command -v systemctl >/dev/null 2>&1 && sudo systemctl status "$UNIT_NAME" --no-pager || true;;
+ enable-autostart) "$PYTHON_BIN" "$PUBLISHER" --config "$CONFIG_FILE" --check-config; need_systemd; sudo systemctl enable --now "$UNIT_NAME";;
+ disable-autostart) need_systemd; sudo systemctl disable --now "$UNIT_NAME"; echo 'Inicio automatico de imagenes desactivado.';;
+ uninstall) need_systemd; sudo systemctl disable --now "$UNIT_NAME" 2>/dev/null || true; sudo rm -f "/etc/systemd/system/$UNIT_NAME"; sudo systemctl daemon-reload; echo "Servicio eliminado; se conservan estado y credenciales locales en $MODULE_DIR.";;
+ *) usage; exit 2;;
+esac

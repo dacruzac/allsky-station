@@ -1,0 +1,23 @@
+[Unit]
+Description=Estacion All-Sky - publicacion opcional de imagenes para Grafana
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=@PROJECT_ROOT@/grafana_cloud/src/grafana_image_publisher.py
+ConditionPathExists=@PROJECT_ROOT@/grafana_cloud/config/images.env
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_USER@
+WorkingDirectory=@PROJECT_ROOT@/grafana_cloud
+ExecStart=@PYTHON@ @PROJECT_ROOT@/grafana_cloud/src/grafana_image_publisher.py --config @PROJECT_ROOT@/grafana_cloud/config/images.env
+Restart=on-failure
+RestartSec=90
+StartLimitIntervalSec=15min
+StartLimitBurst=3
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

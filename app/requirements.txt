@@ -1,0 +1,9 @@
+# Dependencias Python del observatorio y de los productos locales.
+# Los binarios rpicam-still, rpicam-vid, ffmpeg y rclone se instalan a nivel del sistema.
+astral>=3.2,<4
+astropy>=5.3,<8
+numpy>=1.24,<3
+opencv-python>=4.8,<5
+pandas>=2.0,<4
+matplotlib>=3.7,<4
+Pillow>=10,<13

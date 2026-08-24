@@ -1,0 +1,24 @@
+cff-version: "1.2.0"
+message: "Si utiliza este software, cite esta versión y el TFM del que procede."
+title: "Estación All-Sky de bajo coste"
+type: software
+authors:
+  - family-names: "Cruz Acosta"
+    given-names: "Daniel"
+    affiliation: "Universidad Internacional de La Rioja"
+version: "1.0.0"
+date-released: "2026-08-24"
+license: "GPL-3.0-only"
+repository-code: "https://github.com/dacruzac/allsky-station"
+abstract: >-
+  Software modular para una estación autónoma all-sky de bajo coste destinada
+  a la monitorización del cielo nocturno y de variables meteorológicas, con
+  herramientas de adquisición, calibración geométrica, procesado científico,
+  detección de candidatos transitorios y visualización opcional.
+keywords:
+  - "all-sky camera"
+  - "astronomical instrumentation"
+  - "cloud cover"
+  - "instrumental sky brightness"
+  - "meteorological monitoring"
+  - "transient detection"
