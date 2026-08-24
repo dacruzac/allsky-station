@@ -4,7 +4,12 @@ Software libre para construir una estación autónoma con Raspberry Pi, cámara 
 
 La versión `1.0.0` contiene el código ejecutado en la Raspberry Pi, controladores de sensores, procesado científico, herramientas externas de calibración y enfoque, plantillas de `systemd`/`cron`/`logrotate`, integración opcional con Grafana y copia mediante `rclone`, scripts de instalación/mantenimiento y tests.
 
-> No existe una calibración universal. La geometría, el círculo/máscara fisheye, la región científica, los parámetros de cámara y vídeo, las referencias de cielo despejado y los modelos de nubosidad/brillo deben medirse y validarse para cada cámara, objetivo, orientación y emplazamiento. El repositorio no distribuye datos ni calibraciones de la estación usada durante el desarrollo.
+<p align="center">
+  <img src="docs/assets/readme/station-hardware.jpg" alt="Montaje exterior de una estación All-Sky con caja estanca, cúpula y anemómetro" width="100%">
+</p>
+<p align="center"><sub>Montaje exterior de referencia: caja estanca, cúpula óptica y sensores meteorológicos opcionales.</sub></p>
+
+> No existe una calibración universal. La geometría, el círculo/máscara fisheye, la región científica, los parámetros de cámara y vídeo, las referencias de cielo despejado y los modelos de nubosidad/brillo deben medirse y validarse para cada cámara, objetivo, orientación y emplazamiento. El repositorio no distribuye conjuntos de datos, configuraciones ni calibraciones de la estación usada durante el desarrollo; las imágenes de esta página son ejemplos visuales sin metadatos.
 
 ## Capacidades
 
@@ -14,6 +19,19 @@ La versión `1.0.0` contiene el código ejecutado en la Raspberry Pi, controlado
 - Detección diferida de trazas en fotografías y de objetos rápidos/lentos en vídeo.
 - Calibración geométrica celeste, ajuste de máscara fisheye y generación de referencias despejadas/modelo lunar.
 - Copia externa verificable, retención local segura y publicación opcional de métricas/imágenes para Grafana.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/readme/allsky-night.jpg" alt="Captura nocturna de cielo completo obtenida con una cámara fisheye" width="100%"><br>
+      <sub><strong>Captura nocturna.</strong> La imagen fisheye es el dato de entrada para los módulos científicos.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/readme/cloud-frequency.webp" alt="Mapa polar de frecuencia espacial de nubosidad nocturna" width="100%"><br>
+      <sub><strong>Producto científico.</strong> Frecuencia espacial de nubosidad sobre la región analizada.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Hardware general
 
@@ -49,9 +67,19 @@ El último comando ejecuta el bucle continuo en primer plano; deténgalo con `Ct
 
 Realice primero el enfoque y ajuste del círculo fisheye. Después calibre su propia geometría celeste en un equipo con interfaz gráfica, valide rejillas/residuos y active `calibration.json` y `pixel_geometry.py`. Defina la máscara/región científica y genere con imágenes propias las referencias despejadas y el modelo lunar antes de habilitar nubosidad, brillo o trayectorias angulares. Siga [calibración desde cero](docs/calibration.md) y [productos científicos](docs/scientific-products.md).
 
+<p align="center">
+  <img src="docs/assets/readme/moving-object-detection.webp" alt="Seguimiento de un objeto móvil en tres fotogramas consecutivos y sus ampliaciones" width="100%">
+</p>
+<p align="center"><sub>Ejemplo de seguimiento temporal de un objeto móvil detectado en vídeo.</sub></p>
+
 ## Módulos opcionales y automatización
 
 Sensores, vídeo, detectores, copia externa, Grafana y vídeo programado se activan por separado. Consulte [módulos opcionales](docs/optional-modules.md), [servicios y cron](docs/system-services.md), [Grafana](grafana_cloud/README.md) y [operación/mantenimiento](docs/operation.md).
+
+<p align="center">
+  <img src="docs/assets/readme/grafana-dashboard.webp" alt="Panel Grafana con estado de adquisición, imagen All-Sky y series meteorológicas" width="100%">
+</p>
+<p align="center"><sub>Panel remoto opcional con estado de adquisición, última imagen y series ambientales.</sub></p>
 
 ## Tests y auditoría pública
 
