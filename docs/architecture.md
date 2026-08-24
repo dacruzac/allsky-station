@@ -16,4 +16,4 @@ adquisición ──► originales locales ──► procesado diferido ──►
 
 Cada ciclo observacional dura 24 horas desde `ESTACION_ALLSKY_NIGHT_START_HOUR` y se almacena dentro del mes correspondiente. No debe confundirse con el modo NOCHE, definido por los umbrales solares del código. Los originales nunca se sustituyen por los productos derivados.
 
-La versión 1.0 conserva la estrategia validada de fotografía periódica con vídeo oportunista opcional. La cadencia fotográfica se parametriza. La implementación incluida no debe presentarse como un motor genérico de vídeo exclusivo: esa modalidad requeriría adaptar el planificador y validarlo.
+La versión 1.0 conserva la estrategia validada de fotografía periódica con un módulo de vídeo opcional. En la configuración mixta, la grabación puede utilizar los intervalos disponibles sin retrasar la adquisición fotográfica prioritaria. La cadencia fotográfica se parametriza. La implementación incluida no debe presentarse como un motor genérico de vídeo exclusivo: esa modalidad requeriría adaptar el planificador y validarlo.

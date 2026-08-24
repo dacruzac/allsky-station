@@ -6,7 +6,7 @@
 | BME280 exterior/interior | opcional individual | I²C, `RPi.bme280`, `smbus2` | `...ENABLE_BME280_EXTERNAL/INTERNAL` |
 | TSL2591 | opcional | I²C, biblioteca Adafruit | `...ENABLE_TSL2591` |
 | Anemómetro | opcional | GPIO, `gpiozero` | `...ENABLE_WIND` y `...ENABLE_ANEMOMETER` |
-| Vídeo oportunista | opcional | `rpicam-vid`, `ffmpeg`, espacio local | `...METEOR_VIDEO_ENABLED` |
+| Módulo de vídeo | opcional | `rpicam-vid`, `ffmpeg`, espacio local | `...METEOR_VIDEO_ENABLED` |
 | Cobertura nubosa | opcional calibrado | geometría y referencias propias | `...ENABLE_CLOUD_COVER` |
 | Brillo relativo y mapas | opcional calibrado | geometría y clasificación de nubes | `...ENABLE_BRIGHTNESS_MAP` |
 | Frecuencia de nubosidad | opcional calibrado | máscaras nocturnas | `...ENABLE_CLOUD_FREQUENCY` |

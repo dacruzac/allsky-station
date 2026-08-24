@@ -1,4 +1,4 @@
-# Estación All-Sky de bajo coste
+# Estación autónoma de monitorización All-Sky con Raspberry Pi
 
 Software libre para construir una estación autónoma con Raspberry Pi, cámara fisheye y sensores opcionales. Adquiere fotografías y vídeo, registra variables ambientales y genera de forma diferida mapas de nubosidad y brillo instrumental relativo, timelapses, informes y candidatos de trazas u objetos móviles.
 
@@ -13,7 +13,7 @@ La versión `1.0.0` contiene el código ejecutado en la Raspberry Pi, controlado
 
 ## Capacidades
 
-- Captura fotográfica periódica con `rpicam-still` y vídeo oportunista con `rpicam-vid`.
+- Captura fotográfica periódica con `rpicam-still` y adquisición de vídeo configurable con `rpicam-vid`.
 - BME280 externo/interno, TSL2591, temperatura de CPU y anemómetro GPIO, todos opcionales y aislados ante fallos.
 - Cobertura y frecuencia espacial de nubosidad, brillo instrumental relativo, gráficas, resúmenes, PDF y timelapses.
 - Detección diferida de trazas en fotografías y de objetos rápidos/lentos en vídeo.

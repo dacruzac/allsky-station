@@ -1,6 +1,6 @@
 cff-version: "1.2.0"
 message: "Si utiliza este software, cite esta versión y el TFM del que procede."
-title: "Estación All-Sky de bajo coste"
+title: "Estación autónoma de monitorización All-Sky con Raspberry Pi"
 type: software
 authors:
   - family-names: "Cruz Acosta"
